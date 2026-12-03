@@ -5,7 +5,23 @@ description = "Check whether a data release lets readers reconstruct the small g
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
+authors = [{name = "Amanda Hattaway"}]
+keywords = ["privacy", "disclosure-control", "suppression", "open-data", "statistics", "re-identification"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Topic :: Security",
+]
 dependencies = ["numpy>=1.24", "scipy>=1.10"]
+
+[project.urls]
+Homepage = "https://github.com/amanda-nathan/can-they-work-it-out"
+Repository = "https://github.com/amanda-nathan/can-they-work-it-out"
+Issues = "https://github.com/amanda-nathan/can-they-work-it-out/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]

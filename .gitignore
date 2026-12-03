@@ -7,3 +7,8 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .venv/
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
