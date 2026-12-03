@@ -1,5 +1,8 @@
 # Can they work it out?
 
+[![PyPI](https://img.shields.io/pypi/v/can-they-work-it-out.svg)](https://pypi.org/project/can-they-work-it-out/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 **A privacy check for data you're about to publish: given every number in your release, could a reader work
 out a number you meant to keep hidden?**
 
@@ -25,7 +28,7 @@ the recovered values. It runs on your own machine; your data never leaves it.
 ## Try it in ten seconds
 
 ```
-uv pip install -e .
+pip install can-they-work-it-out
 canworkitout demo
 ```
 
