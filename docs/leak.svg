@@ -18,7 +18,7 @@
   <text x="40" y="262" font-size="12" fill="#a2241f" font-weight="700">never published</text>
   <rect x="250" y="227" width="24" height="26" rx="5" fill="#e0245e"/>
   <text x="286" y="245" font-size="14" fill="#1c1e24">4 tested · 0 met the standard</text>
-  <text x="440" y="245" font-size="13" font-weight="700" fill="#a2241f">↩ recovered by subtraction</text>
+  <text x="660" y="245" font-size="13" font-weight="700" fill="#a2241f">↩ recovered by subtraction</text>
 
   <!-- math -->
   <line x1="40" y1="296" x2="820" y2="296" stroke="#e8e6dc" stroke-width="1"/>
