@@ -1,0 +1,12 @@
+{
+  "name": "demo release (made-up numbers)",
+  "key_columns": ["school"],
+  "dim_columns": {"grade": "grade", "group": "group"},
+  "level_columns": ["l1", "l2", "l3", "l4"],
+  "total_column": "tested",
+  "suppressed_marker": null,
+  "small_max": 9,
+  "splits": [
+    {"dimension": "group", "whole": "All Students", "parts": ["With Disabilities", "Without Disabilities"]}
+  ]
+}

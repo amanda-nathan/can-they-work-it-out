@@ -1,0 +1,9 @@
+# Your data stays on your machine — never commit a release you're checking.
+data/
+*.tidy.csv
+*.profile.json
+
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
