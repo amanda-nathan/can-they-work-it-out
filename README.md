@@ -3,6 +3,8 @@
 **A privacy check for data you're about to publish: given every number in your release, could a reader work
 out a number you meant to keep hidden?**
 
+![How a hidden row comes back by subtracting published numbers](docs/leak.svg)
+
 Agencies hide results for very small groups so no one can tell how a single person did. That protection is
 usually checked one table at a time — but readers don't read one table at a time. When a release publishes a
 total and all-but-one of its parts, the hidden part comes back with one subtraction:

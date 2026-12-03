@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <rect x="1" y="1" width="858" height="398" rx="16" fill="#ffffff" stroke="#e2e0d6" stroke-width="2"/>
+  <text x="40" y="52" font-size="25" font-weight="700" fill="#1c1e24">How a hidden row comes back</text>
+  <text x="40" y="80" font-size="15" fill="#5b616e">A release hides tiny groups. But the total and the other group are published, so subtraction undoes it.</text>
+
+  <!-- All students -->
+  <text x="40" y="140" font-size="15" fill="#1c1e24">All students</text>
+  <rect x="250" y="123" width="300" height="26" rx="5" fill="#6b7280"/>
+  <text x="564" y="141" font-size="14" fill="#1c1e24">50 tested · 30 met the standard</text>
+
+  <!-- Without disabilities -->
+  <text x="40" y="192" font-size="15" fill="#1c1e24">Without disabilities</text>
+  <rect x="250" y="175" width="276" height="26" rx="5" fill="#2f5fc4"/>
+  <text x="540" y="193" font-size="14" fill="#1c1e24">46 tested · 30 met the standard</text>
+
+  <!-- With disabilities (hidden / recovered) -->
+  <text x="40" y="244" font-size="15" fill="#1c1e24">With disabilities</text>
+  <text x="40" y="262" font-size="12" fill="#a2241f" font-weight="700">never published</text>
+  <rect x="250" y="227" width="24" height="26" rx="5" fill="#e0245e"/>
+  <text x="286" y="245" font-size="14" fill="#1c1e24">4 tested · 0 met the standard</text>
+  <text x="440" y="245" font-size="13" font-weight="700" fill="#a2241f">↩ recovered by subtraction</text>
+
+  <!-- math -->
+  <line x1="40" y1="296" x2="820" y2="296" stroke="#e8e6dc" stroke-width="1"/>
+  <text x="40" y="332" font-size="20" font-weight="700" fill="#1c1e24">50 <tspan fill="#e0245e">−</tspan> 46 = <tspan fill="#e0245e">4</tspan><tspan dx="34">30 <tspan fill="#e0245e">−</tspan> 30 = <tspan fill="#e0245e">0</tspan> met</tspan></text>
+
+  <text x="40" y="372" font-size="14" fill="#5b616e">Four children — and now anyone who knows who they are knows none of them met the standard.</text>
+</svg>
