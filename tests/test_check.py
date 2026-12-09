@@ -156,6 +156,24 @@ def test_inspect_autodetects_columns_and_a_complement(tmp_path):
     assert {"With Disabilities", "Without Disabilities"} in pairs
 
 
+def test_inspect_detects_a_complement_on_a_small_file(tmp_path):
+    # fewer than 20 tables: a real name-matched complement pair must still be auto-detected (the floor is low
+    # because the pair is already name-matched, so a handful of reconciling tables is enough)
+    import csv as _csv
+    from workitout.inspect import inspect_csv
+    path = tmp_path / "small.csv"
+    with open(path, "w", newline="") as f:
+        w = _csv.writer(f)
+        w.writerow(["school", "group", "tested", "l1", "l2"])
+        for i in range(12):
+            w.writerow([f"S{i}", "All Students", 20, 12, 8])
+            w.writerow([f"S{i}", "Low Income", 8, 5, 3])
+            w.writerow([f"S{i}", "Non-Low Income", 12, 7, 5])
+    prof = inspect_csv(str(path), small_max=9)
+    pairs = [set(s["parts"]) for s in prof["splits"] if s["dimension"] == "group"]
+    assert {"Low Income", "Non-Low Income"} in pairs
+
+
 def test_prep_apply_recipe_cleans_without_touching_numbers(tmp_path):
     from workitout.prep import apply_recipe
     messy = tmp_path / "messy.csv"

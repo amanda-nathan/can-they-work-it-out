@@ -177,7 +177,10 @@ def inspect_csv(path: str, emit: str | None = None, small_max: int = 5) -> dict:
                     continue
                 seen += 1
                 ok += (sum(pv) == wv)
-        return seen >= 20 and ok / seen >= 0.95, seen
+        # Trust a split once enough tables reconcile. The floor is low because a group split is only ever
+        # checked on a NAME-matched complement (Non-X / Without-X), already a strong prior; a few consistent
+        # tables then confirm it. A big file clears this many times over; a small one no longer loses a real pair.
+        return seen >= 8 and ok / seen >= 0.95, seen
 
     splits, placed, leftover = [], set(), []
     for dc in dim_cols:
