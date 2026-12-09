@@ -34,12 +34,18 @@ canworkitout demo
 
 ```
 Checked: demo release (made-up numbers)
+  VERDICT: EXPOSED  -- 2 small group(s) the release meant to protect can be recovered from what you published.
   hidden groups: 2
   fully worked out from what you published: 2
   of those, small groups the release meant to protect: 2
       a single student: 1
+      how they leak: {'subtraction': 2}
   to close every one of these, hide about 2 more cells
 ```
+
+Every run opens with a one-word **verdict**: `EXPOSED` (a small group can be recovered), `CLEAN` (the file
+has suppression and nothing small is recoverable), or `DOESN'T FIT` (the checker can't analyze this file, so
+it says so instead of guessing). Not every release has this problem, and a `CLEAN` is a real answer.
 
 ## Use it on your own file
 
@@ -50,18 +56,42 @@ canworkitout inspect your_file.csv --out your.json    # works out the columns an
 canworkitout check   your_file.csv --profile your.json
 ```
 
+To get the full list of leaking cells as a file — location and size only, never a recovered value — add
+`--locations-csv leaks.csv`. To get a plain-English notice you can hand a data owner (the verdict, one worked
+example with its location but no values, the counts, and the one-line fix), use `report`:
+
+```
+canworkitout report your_file.csv --profile your.json --locations-csv leaks.csv
+```
+
 **Messy file** (title banners, commas in numbers, `*` for hidden, two spellings of one group): clean it first
 with `canworkitout prep`, which has a **free local** option (Ollama, nothing leaves your machine), a **free
 paste-into-any-chatbot** option, and a paid Claude-API option. The AI only reshapes the file; every number is
 moved by code and the leak-finding is done by the solver — so the AI can't invent or hide a leak. Steps for all
 three are in [QUICKSTART.md](QUICKSTART.md).
 
-## What it needs
+## Two ways a group leaks
+
+The tool labels each recovered group by **how** a reader could get it:
+
+- **subtraction** — plain all-minus-one arithmetic, like the example above. One side of a pair is hidden, the
+  whole and the other side are published, so you subtract.
+- **system** — the group's numbers are never recoverable from any single subtraction, but they fall out when
+  several overlapping breakdowns of the same total (by sex, by disability, by income, by grade) are solved
+  together. This is the case that **defeats ordinary pairwise or complementary suppression**: hiding both
+  halves of every pair is not enough if the rest of the release still pins the value down.
+
+Seeing which kind you have tells you whether tightening one rule is enough or whether the whole set of
+published breakdowns has to be considered together.
+
+## What it needs — and what won't fit
 
 Counts of people in groups that add up to a whole — test results by student group, cases by age band, and the
 like. It does **not** work on free text, one-row-per-person records, percentages with no counts behind them, or
-a wide layout with groups as columns (reshape that first). If it can't find counts that sum to a total, it says
-so and stops.
+a wide layout with groups as columns (reshape that first). It also can't find a leak that needs **outside** data
+joined in; it only reasons about the file in front of it. If the published numbers don't sum to a total, or
+nothing in the file is suppressed, it returns `DOESN'T FIT` and stops rather than guess. That is by design: the
+check applies to additive count tables, and it tells you plainly when a file is not one.
 
 ## How it works
 

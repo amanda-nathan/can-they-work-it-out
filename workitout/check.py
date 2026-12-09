@@ -15,8 +15,17 @@ import json
 import importlib.resources as res
 from collections import defaultdict
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from .solver import Problem, Infeasible
+
+
+class Location(NamedTuple):
+    """Where a small group leaked. Counts and position only: the recovered values are never stored."""
+    key: tuple          # the table, in profile.key_columns order
+    cell_key: tuple     # the group/grade cell, in profile.dim_columns order
+    size: int           # the recovered head count (1 .. small_max); never the level breakdown
+    recoverable_by: str # "subtraction" (plain All-minus-one) or "system" (falls out of solving several partitions)
 
 
 # --------------------------------------------------------------------------- profiles
@@ -159,6 +168,47 @@ def _build(cells: dict[tuple, Cell], dims: list[str], prof: Profile):
     return p, hidden
 
 
+def _is_unknown_cell(cells: dict[tuple, Cell], ck: tuple, prof: Profile) -> bool:
+    """A cell a reader has to solve for (same rule _build uses): a listed-but-hidden row, or a missing
+    row in a release that hides by omission. A missing row in a marks-hidden release is just nobody tested."""
+    c = cells.get(ck)
+    if c is not None:
+        return c.hidden
+    return prof.hides_by_omission
+
+
+def _instance_reconciles(cells: dict[tuple, Cell], whole: tuple, parts: list[tuple], prof: Profile) -> bool:
+    """Does this split instance's published tested counts net to zero (whole == sum of parts)? If not,
+    _build refuses to use it, so it isn't a path a reader could trust either. Matches _build's guard."""
+    tsum, all_known = 0, True
+    for ck, sign in [(whole, -1.0)] + [(p, 1.0) for p in parts]:
+        c = cells.get(ck)
+        if c is not None and c.total is not None:
+            tsum += sign * c.total
+        elif c is None and not prof.hides_by_omission:
+            pass
+        else:
+            all_known = False
+    return not (all_known and tsum != 0)
+
+
+def _subtractable_cells(cells: dict[tuple, Cell], dims: list[str], prof: Profile) -> set[tuple]:
+    """Hidden cells a reader could get by plain All-minus-one arithmetic: the sole unknown in some single
+    reconciling split. Computed once per table. A small exposed cell NOT in this set was recovered only by
+    solving several overlapping partitions together, which still defeats pairwise/complementary suppression
+    (hiding both halves of a pair is not enough); the report calls that "system".
+    """
+    out: set[tuple] = set()
+    for split in prof.splits:
+        for whole, parts in _split_instances(cells, dims, split):
+            if not _instance_reconciles(cells, whole, parts, prof):
+                continue
+            unknown = [m for m in [whole] + parts if _is_unknown_cell(cells, m, prof)]
+            if len(unknown) == 1:
+                out.add(unknown[0])
+    return out
+
+
 @dataclass
 class Report:
     profile: str
@@ -171,14 +221,44 @@ class Report:
     single_student: int = 0               # single-student group-cells (same child can appear in several)
     distinct_single_student: int = 0      # ... collapsed to distinct children (repeated subjects counted once)
     by_size: dict[int, int] = field(default_factory=dict)
-    locations: list[tuple] = field(default_factory=list)   # (key, cell_key) of small exposed groups; values never stored
+    by_mechanism: dict[str, int] = field(default_factory=dict)  # small exposed groups split by how they leak
+    locations: list[Location] = field(default_factory=list)     # small exposed groups; recovered values never stored
     fix_cells: int = 0                    # extra cells a greedy fix would suppress to close every small leak
+
+    @property
+    def verdict(self) -> str:
+        """A one-word answer for a release owner. Not every file has this vulnerability, and that is fine."""
+        if self.tables == 0:
+            return "DOESN'T FIT"            # nothing matched the profile; wrong file or wrong profile
+        if self.small_exposed > 0:
+            return "EXPOSED"                # at least one small group the release meant to hide can be worked out
+        if self.tables_with_hidden == 0:
+            return "DOESN'T FIT"            # no suppressed groups found to test against
+        if self.tables_skipped >= self.tables_with_hidden:
+            return "DOESN'T FIT"            # the partitions never reconciled; the tool refuses to guess
+        return "CLEAN"                      # the file has suppression and nothing small is recoverable
+
+    @property
+    def verdict_detail(self) -> str:
+        v = self.verdict
+        if v == "EXPOSED":
+            return (f"{self.small_exposed:,} small group(s) the release meant to protect can be recovered "
+                    f"from what you published.")
+        if v == "CLEAN":
+            return "This file has suppression and nothing small can be worked out on this check."
+        if self.tables == 0:
+            return "No rows matched the profile. This file or profile does not fit the checker."
+        if self.tables_with_hidden == 0:
+            return "No suppressed small groups were found, so there is nothing of this kind to recover here."
+        return ("The published partitions did not reconcile, so the checker cannot analyze this file "
+                "rather than guess. It does not fit.")
 
 
 def check_release(csv_path: str, prof: Profile, suggest_fix: bool = True) -> Report:
     dims = list(prof.dim_columns)
     rep = Report(profile=prof.name)
     by_size: dict[int, int] = defaultdict(int)
+    by_mech: dict[str, int] = defaultdict(int)
     drop = [i for i, c in enumerate(prof.key_columns) if c in prof.same_people_across]
     distinct_singles: set[tuple] = set()    # (key without repeated-measure cols, grade, group)
     for key, cells in read_tables(csv_path, prof).items():
@@ -192,6 +272,7 @@ def check_release(csv_path: str, prof: Profile, suggest_fix: bool = True) -> Rep
         except Infeasible:
             rep.tables_skipped += 1
             continue
+        subtractable = _subtractable_cells(cells, dims, prof)
         for ck in hidden:
             names = [f"{ck}|{lv}" for lv in prof.level_columns]
             if not all(n in found for n in names):
@@ -203,14 +284,17 @@ def check_release(csv_path: str, prof: Profile, suggest_fix: bool = True) -> Rep
             if 1 <= total <= prof.small_max:
                 rep.small_exposed += 1
                 by_size[total] += 1
+                mech = "subtraction" if ck in subtractable else "system"
+                by_mech[mech] += 1
                 if total == 1:
                     rep.single_student += 1
                     identity = tuple(v for i, v in enumerate(key) if i not in drop) + ck
                     distinct_singles.add(identity)
-                rep.locations.append((key, ck))
+                rep.locations.append(Location(key=key, cell_key=ck, size=total, recoverable_by=mech))
         if suggest_fix:
             rep.fix_cells += _greedy_fix(cells, dims, prof)
     rep.by_size = dict(sorted(by_size.items()))
+    rep.by_mechanism = dict(sorted(by_mech.items()))
     rep.distinct_single_student = len(distinct_singles)
     return rep
 

@@ -18,11 +18,87 @@ def test_demo_finds_the_two_leaks():
 def test_values_are_never_stored():
     csv_path = Path(__file__).resolve().parent.parent / "workitout" / "demo_data" / "demo_release.csv"
     rep = check_release(str(csv_path), load_profile("demo"))
-    # the report keeps where a leak is, never the recovered numbers
-    for item in rep.locations:
-        key, cell_key = item
-        assert isinstance(key, tuple) and isinstance(cell_key, tuple)
+    # the report keeps where a leak is and its head count, never the recovered numbers
+    for loc in rep.locations:
+        assert isinstance(loc.key, tuple) and isinstance(loc.cell_key, tuple)
+        assert isinstance(loc.size, int) and 1 <= loc.size <= 9
+        assert loc.recoverable_by in ("subtraction", "system")
     assert not hasattr(rep, "values")
+
+
+def test_verdict_and_mechanism_on_demo():
+    csv_path = Path(__file__).resolve().parent.parent / "workitout" / "demo_data" / "demo_release.csv"
+    rep = check_release(str(csv_path), load_profile("demo"))
+    assert rep.verdict == "EXPOSED"
+    assert "small group" in rep.verdict_detail
+    # the demo leaks are all plain subtraction, and the mechanism counts must add up to the small total
+    assert sum(rep.by_mechanism.values()) == rep.small_exposed
+    assert rep.by_mechanism.get("subtraction") == 2
+
+
+def test_verdict_clean_when_only_large_groups_leak(tmp_path):
+    # a release that marks hidden rows, with a recoverable hidden group that is LARGE: suppression is
+    # present and working for small groups, so the verdict should be CLEAN, not EXPOSED.
+    import csv as _csv
+    from workitout.check import Profile
+    path = tmp_path / "r.csv"
+    with open(path, "w", newline="") as f:
+        w = _csv.writer(f)
+        w.writerow(["k", "g", "t", "a", "b"])
+        w.writerow(["S1", "All Students", 100, 50, 50])
+        w.writerow(["S1", "Group X", 40, "s", "s"])    # hidden, but 40 students (recoverable, not small)
+        w.writerow(["S1", "Group Y", 60, 30, 30])
+    prof = Profile(name="t", key_columns=["k"], dim_columns={"group": "g"}, level_columns=["a", "b"],
+                   total_column="t", small_max=5, suppressed_marker="s",
+                   splits=[{"dimension": "group", "whole": "All Students", "parts": ["Group X", "Group Y"]}])
+    rep = check_release(str(path), prof)
+    assert rep.exposed_groups == 1           # Group X is recoverable (40 students)
+    assert rep.small_exposed == 0            # ... but it is not small, so nothing small leaks
+    assert rep.verdict == "CLEAN"
+
+
+def test_verdict_doesnt_fit_when_no_rows_match(tmp_path):
+    import csv as _csv
+    from workitout.check import Profile
+    path = tmp_path / "r.csv"
+    with open(path, "w", newline="") as f:
+        w = _csv.writer(f)
+        w.writerow(["school", "grade", "group", "tested", "l1"])
+        w.writerow(["S1", "3", "All Students", 10, 10])
+    prof = Profile(name="t", key_columns=["school"], dim_columns={"grade": "grade", "group": "group"},
+                   level_columns=["l1"], total_column="tested", small_max=5, suppressed_marker="s",
+                   splits=[], row_filter={"grade": "NOPE"})   # filter matches nothing
+    rep = check_release(str(path), prof)
+    assert rep.tables == 0
+    assert rep.verdict == "DOESN'T FIT"
+
+
+def test_locations_csv_has_no_recovered_values(tmp_path):
+    from workitout.report import write_locations_csv
+    csv_path = Path(__file__).resolve().parent.parent / "workitout" / "demo_data" / "demo_release.csv"
+    prof = load_profile("demo")
+    rep = check_release(str(csv_path), prof)
+    out = tmp_path / "locs.csv"
+    n = write_locations_csv(str(out), rep, prof)
+    assert n == rep.small_exposed
+    rows = list(csv.DictReader(open(out)))
+    header = rows[0].keys()
+    assert "group_size" in header and "recoverable_by" in header
+    # no achievement-level column leaked into the location file
+    for lv in prof.level_columns:
+        assert lv not in header
+    assert all(int(r["group_size"]) >= 1 for r in rows)
+
+
+def test_report_text_states_verdict_and_hides_values():
+    from workitout.report import render_report
+    csv_path = Path(__file__).resolve().parent.parent / "workitout" / "demo_data" / "demo_release.csv"
+    prof = load_profile("demo")
+    rep = check_release(str(csv_path), prof)
+    text = render_report(rep, prof)
+    assert "VERDICT: EXPOSED" in text
+    assert "single student" in text
+    assert "not shown" in text or "not printed here" in text
 
 
 def test_suggested_fix_closes_the_leak():
