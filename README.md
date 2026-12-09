@@ -25,6 +25,9 @@ place a release leaks like that, so you can close it before you publish — not 
 It reports **counts only**: how many hidden groups are reconstructable, and where (which table and group), never
 the recovered values. It runs on your own machine; your data never leaves it.
 
+If you publish data and want to check your own release, there is a plain, step-by-step walkthrough in
+[docs/for-agencies.md](docs/for-agencies.md).
+
 ## Try it in ten seconds
 
 ```
